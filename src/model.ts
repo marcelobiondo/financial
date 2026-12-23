@@ -1,6 +1,6 @@
 export type Kind='income'|'expense';
 export type Category={id:string;name:string;kind:Kind};
-export type Entry={id:string;title:string;kind:Kind;category:string;amount_cents:number;month:string;due_date:string;paid_at:string|null;rule_id:string|null;variable:number};
+export type Entry={id:string;title:string;kind:Kind;category:string;amount_cents:number;month:string;due_date:string;paid_at:string|null;rule_id:string|null;variable:number;card_id?:string|null;invoice_id?:string|null;installment_number?:number|null;installment_count?:number|null};
 export type Rule={id:string;title:string;kind:Kind;category:string;amount_cents:number;start_month:string;day:number;variable:number;end_month:string|null};
 export const defaults:Category[]=[
  ...['Salário','Freelance','Outras entradas'].map((name,i)=>({id:'income-'+i,name,kind:'income' as const})),
@@ -18,3 +18,19 @@ export function summarize(entries:Entry[]){
  const income=total('income'),expense=total('expense'),received=total('income',true),paid=total('expense',true);
  return {income,expense,received,paid,current:received-paid,forecast:income-expense,unpaid:expense-paid};
 }
+
+export type Card={id:string;name:string;closing_day:number;due_day:number};
+export type Installment={entry_id:string;purchase_id:string;title:string;category:string;amount_cents:number;number:number;installments:number;purchased_on:string;total_cents:number;deletable:number};
+export type Invoice={id:string;card_id:string;month:string;close_date:string;due_date:string;paid_at:string|null;total_cents:number;items:Installment[]};
+export type CardMonth={cards:Card[];invoices:Invoice[]};
+export function invoiceCycle(purchasedOn:string,closeDay:number,dueDay:number,offset=0){
+ const purchaseMonth=purchasedOn.slice(0,7);
+ // A purchase on the closing date goes to the next cycle (conservative default).
+ const closeMonth=shiftMonth(purchaseMonth,(purchasedOn>=dueDate(purchaseMonth,closeDay)?1:0)+offset);
+ const close_date=dueDate(closeMonth,closeDay);
+ const month=dueDay<=closeDay?shiftMonth(closeMonth,1):closeMonth;
+ // When both configured days clamp to month-end, close and due can coincide.
+ // Retain one invoice per month; no skipping or duplicate installments.
+ return {month,close_date,due_date:dueDate(month,dueDay)};
+}
+export function splitCents(total:number,count:number){if(!Number.isSafeInteger(total)||!Number.isInteger(count)||count<1||count>36||total<count)throw new Error('Parcelas inválidas.');const base=Math.floor(total/count),extra=total%count;return Array.from({length:count},(_,i)=>base+(i<extra?1:0))}

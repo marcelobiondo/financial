@@ -1,3 +1,4 @@
+import {sendReminders} from './push-reminders.ts';
 import {createRemoteJWKSet,jwtVerify} from 'jose';
 import {handleApi,reject,type Env} from './api.ts';
 const keys=new Map<string,ReturnType<typeof createRemoteJWKSet>>();
@@ -12,4 +13,4 @@ export default {async fetch(req:Request,env:Env):Promise<Response>{
   const email=typeof payload.email==='string'?payload.email.toLowerCase().trim():'';if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return reject(403,'Conta inválida.');
   return handleApi(req,env,{email,displayName:email.split('@')[0]});
  }catch{return reject(401,'Sessão inválida ou expirada. Entre novamente.')}
-}}
+},async scheduled(controller:{scheduledTime:number},env:Env){await sendReminders(env.DB,new Date(controller.scheduledTime),{title:'Financial',origin:'https://financial.marcelobiondo.com.br'})}}

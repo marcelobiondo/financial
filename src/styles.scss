@@ -70,3 +70,19 @@ ul{list-style:none;padding:0;margin:0}
 @keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.home-intro{animation:none}}
 @media(min-width:800px){.dashboard{grid-template-columns:1.5fr 1fr;align-items:stretch}.metrics{grid-template-columns:1fr;gap:10px}.metrics .cds--tile{min-height:0}.bottom-nav{position:sticky;bottom:0;max-width:600px;margin:auto;border:1px solid var(--financial-shell-border);border-radius:16px}.topbar{padding-inline:max(24px,calc((100vw - 1100px)/2))}main{padding:24px 16px 40px}.quick-actions{max-width:450px}.entry-actions .icon-btn{width:44px;height:44px}}
+.card-grid{display:grid;gap:12px}
+.card-panel{margin:0;min-width:0}
+.credit-hero{background:linear-gradient(145deg,#203a35,#132d26);color:white;border-radius:14px;padding:20px;position:relative}
+.credit-hero>div{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.credit-hero small{display:block;color:#b8d9cd}
+.credit-hero h3{font-size:32px;line-height:1.3;font-weight:600;overflow-wrap:anywhere;margin:6px 0}
+.invoice-status{display:inline-block;padding:5px 10px;background:#fff2;border-radius:8px;margin-top:12px;font-size:12px}
+.purchase-row{display:flex;align-items:center;gap:8px;padding:14px 0;border-top:1px solid var(--financial-shell-border)}
+.purchase-row>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.purchase-row small{display:block;line-height:1.4}
+.purchase-row>strong{font-size:14px}
+.preview-note{padding:14px;border-radius:8px;background:var(--cds-layer-02);font-size:14px}
+.push-preferences{display:grid;gap:12px;padding:12px 0;border-block:1px solid var(--financial-shell-border)}
+.push-description,.push-hint,.push-feedback{font-size:14px;color:var(--cds-text-secondary)}
+.push-feedback-error{color:var(--cds-support-error)}
+@media(min-width:800px){.card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

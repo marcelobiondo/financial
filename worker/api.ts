@@ -1,3 +1,5 @@
+import {handleCards} from './cards.ts';
+import {handlePush} from './push.ts';
 import {defaults,dueDate,localDate,validDate,validMonth,type Category,type Rule,type Entry} from '../src/model.ts';
 export interface Statement {bind(...args:unknown[]):Statement;first<T=Record<string,unknown>>():Promise<T|null>;all<T=Record<string,unknown>>():Promise<{results:T[]}>;run():Promise<{meta:{changes?:number}}> }
 export interface Database {prepare(sql:string):Statement;batch(statements:Statement[]):Promise<unknown[]>}
@@ -15,7 +17,9 @@ export async function handleApi(req:Request,env:Env,identity:Identity):Promise<R
   const url=new URL(req.url),p=url.pathname,m=req.method;
   if(m!=='GET'&&req.headers.get('origin')!==url.origin)return reject(403,'Origem não permitida.');
   if(m==='GET'&&p==='/api/me')return json(identity);
-  await db.batch(defaults.map(c=>st('INSERT OR IGNORE INTO categories(owner,id,name,kind) VALUES(?,?,?,?)',owner,c.id,c.name,c.kind)));
+  await st('INSERT OR IGNORE INTO categories(owner,id,name,kind) VALUES '+defaults.map(()=>'(?,?,?,?)').join(','),...defaults.flatMap(c=>[owner,c.id,c.name,c.kind])).run();
+  if(p.startsWith('/api/push/'))return await handlePush(req,db,owner,{title:'Financial',origin:'https://financial.marcelobiondo.com.br'},body);
+  if(p.startsWith('/api/cards')||p.startsWith('/api/card-purchases')||p.startsWith('/api/invoices'))return await handleCards(req,db,owner,body);
   const materialize=async(month:string)=>{
    const rules=(await st('SELECT * FROM recurring_rules WHERE owner=? AND start_month<=? AND (end_month IS NULL OR end_month>=?)',owner,month,month).all<Rule>()).results;
    for(const rule of rules)await st('INSERT OR IGNORE INTO entries(id,owner,title,kind,category,amount_cents,month,due_date,rule_id,variable) VALUES(?,?,?,?,?,?,?,?,?,?)',crypto.randomUUID(),owner,rule.title,rule.kind,rule.category,rule.amount_cents,month,dueDate(month,rule.day),rule.id,rule.variable).run();
@@ -23,7 +27,7 @@ export async function handleApi(req:Request,env:Env,identity:Identity):Promise<R
   if(m==='GET'&&p==='/api/month'){
    const month=url.searchParams.get('month');if(!validMonth(month))fail(400,'Mês inválido.');
    await materialize(month);
-   const entries=(await st('SELECT id,title,kind,category,amount_cents,month,due_date,paid_at,rule_id,variable FROM entries WHERE owner=? AND month=? AND deleted=0 ORDER BY due_date,id',owner,month).all<Entry>()).results;
+   const entries=(await st('SELECT e.id,e.title,e.kind,e.category,e.amount_cents,e.month,e.due_date,e.paid_at,e.rule_id,e.variable, i.card_id, ci.invoice_id,ci.number AS installment_number, cp.installments AS installment_count FROM entries e LEFT JOIN card_installments ci ON ci.owner=e.owner AND ci.entry_id=e.id LEFT JOIN invoices i ON i.owner=ci.owner AND i.id=ci.invoice_id LEFT JOIN card_purchases cp ON cp.owner=ci.owner AND cp.id=ci.purchase_id WHERE e.owner=? AND e.month=? AND e.deleted=0 ORDER BY e.due_date,e.id',owner,month).all<Entry>()).results;
    const categories=(await st('SELECT id,name,kind FROM categories WHERE owner=? ORDER BY name',owner).all<Category>()).results;
    return json({entries,categories});
   }
@@ -43,6 +47,7 @@ export async function handleApi(req:Request,env:Env,identity:Identity):Promise<R
    if(m==='PATCH'){
     const id=p.split('/').pop()!;
     const old=await st('SELECT * FROM entries WHERE id=? AND owner=? AND deleted=0',id,owner).first<Entry>();if(!old)fail(404,'Movimentação não encontrada.');
+    if(await st('SELECT entry_id FROM card_installments WHERE owner=? AND entry_id=?',owner,id).first())fail(409,'Gerencie compras na área de cartões.');
     if(old.rule_id&&month!==old.month)fail(400,'Altere apenas a data dentro do mês desta recorrência.');
     await st('UPDATE entries SET title=?,kind=?,category=?,amount_cents=?,month=?,due_date=?,paid_at=? WHERE id=? AND owner=? AND deleted=0',title,kind,category,amount,month,due,v.paid===true?(old.paid_at??paid):null,id,owner).run();return json({id});
    }
@@ -52,11 +57,11 @@ export async function handleApi(req:Request,env:Env,identity:Identity):Promise<R
    return json({id},201);
   }
   if(m==='POST'&&/^\/api\/entries\/[^/]+\/toggle$/.test(p)){
-   const id=p.split('/')[3],result=await st('UPDATE entries SET paid_at=CASE WHEN paid_at IS NULL THEN ? ELSE NULL END WHERE id=? AND owner=? AND deleted=0',localDate(),id,owner).run();
+   const id=p.split('/')[3];if(await st('SELECT entry_id FROM card_installments WHERE owner=? AND entry_id=?',owner,id).first())fail(409,'Confirme o pagamento da fatura inteira.');const result=await st('UPDATE entries SET paid_at=CASE WHEN paid_at IS NULL THEN ? ELSE NULL END WHERE id=? AND owner=? AND deleted=0',localDate(),id,owner).run();
    if(!result.meta.changes)fail(404,'Movimentação não encontrada.');return json({ok:true});
   }
   if(m==='DELETE'&&/^\/api\/entries\/[^/]+$/.test(p)){
-   const result=await st('UPDATE entries SET deleted=1 WHERE id=? AND owner=? AND deleted=0',p.split('/').pop(),owner).run();if(!result.meta.changes)fail(404,'Movimentação não encontrada.');return json({ok:true});
+   const id=p.split('/').pop();if(await st('SELECT entry_id FROM card_installments WHERE owner=? AND entry_id=?',owner,id).first())fail(409,'Exclua a compra na área de cartões.');const result=await st('UPDATE entries SET deleted=1 WHERE id=? AND owner=? AND deleted=0',id,owner).run();if(!result.meta.changes)fail(404,'Movimentação não encontrada.');return json({ok:true});
   }
   if(m==='POST'&&/^\/api\/rules\/[^/]+\/stop$/.test(p)){
    const v=await body(req),month=v.month;if(!validMonth(month))fail(400,'Mês inválido.');const id=p.split('/')[3];
@@ -66,7 +71,7 @@ export async function handleApi(req:Request,env:Env,identity:Identity):Promise<R
   }
   if(p==='/api/notifications'&&(m==='GET'||m==='POST')){
    const today=localDate(),month=today.slice(0,7);await materialize(month);
-   const notices=(await st("SELECT e.id,e.title,e.due_date, CASE WHEN r.entry_id IS NULL THEN 0 ELSE 1 END AS read FROM entries e LEFT JOIN notification_reads r ON r.owner=e.owner AND r.entry_id=e.id AND r.due_date=e.due_date WHERE e.owner=? AND e.kind='expense' AND e.deleted=0 AND e.paid_at IS NULL AND e.due_date<=date(?,'+3 days') ORDER BY e.due_date LIMIT 100",owner,today).all<{id:string;title:string;due_date:string;read:number}>()).results;
+   const notices=(await st("WITH due AS (SELECT e.id,e.title,e.due_date FROM entries e WHERE e.owner=? AND e.kind='expense' AND e.deleted=0 AND e.paid_at IS NULL AND NOT EXISTS(SELECT 1 FROM card_installments ci WHERE ci.entry_id=e.id) UNION ALL SELECT i.id,'Fatura · '||c.name,i.due_date FROM invoices i JOIN cards c ON c.owner=i.owner AND c.id=i.card_id WHERE i.owner=? AND i.paid_at IS NULL AND EXISTS(SELECT 1 FROM card_installments ci WHERE ci.owner=i.owner AND ci.invoice_id=i.id)) SELECT d.id,d.title,d.due_date,CASE WHEN r.entry_id IS NULL THEN 0 ELSE 1 END AS read FROM due d LEFT JOIN notification_reads r ON r.owner=? AND r.entry_id=d.id AND r.due_date=d.due_date WHERE d.due_date<=date(?,'+3 days') ORDER BY d.due_date LIMIT 100",owner,owner,owner,today).all<{id:string;title:string;due_date:string;read:number}>()).results;
    if(m==='POST')await db.batch(notices.map(n=>st('INSERT OR IGNORE INTO notification_reads VALUES(?,?,?)',owner,n.id,n.due_date)));
    return json(notices);
   }

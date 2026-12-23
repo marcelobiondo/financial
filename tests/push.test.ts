@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {adapter} from './sqlite-adapter.ts';
+import {validEndpoint,vapidKeys,validSubscription} from '../worker/push.ts';
+import {handleApi} from '../worker/api.ts';
+import {sendReminders} from '../worker/push-reminders.ts';
+test('push só aceita provedores conhecidos e identidade VAPID persistente',async()=>{
+ assert.ok(validEndpoint('https://fcm.googleapis.com/fcm/send/test'));
+ assert.equal(validEndpoint('https://evil.test/notify'),false);assert.equal(validEndpoint('https://fcm.googleapis.com.evil.test/notify'),false);assert.equal(validEndpoint('http://fcm.googleapis.com/test'),false);
+ const sql=new DatabaseSync(':memory:');for(const p of readdirSync('migrations').filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync('migrations/'+p,'utf8'));const DB=adapter(sql);
+ assert.deepEqual(await vapidKeys(DB),await vapidKeys(DB));
+ const owner='alice@example.test';const req=(path:string,method='GET',body?:unknown)=>handleApi(new Request('https://financial.example/api/'+path,{method,headers:{origin:'https://financial.example','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),{DB},{email:owner,displayName:'Alice'});
+ const pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);const raw=await crypto.subtle.exportKey('raw',pair.publicKey);
+ const b64=(arr:Uint8Array)=>Buffer.from(arr).toString('base64url');const sub={endpoint:'https://fcm.googleapis.com/fcm/send/test',keys:{p256dh:b64(new Uint8Array(raw)),auth:b64(crypto.getRandomValues(new Uint8Array(16)))}};
+ assert.ok(await validSubscription(sub));assert.equal((await req('push/enable','POST',sub)).status,200);
+ const entry=await req('entries','POST',{title:'Conta',kind:'expense',category:'expense-0',amount_cents:9000,due_date:'2026-12-24',recurrence:'none'});assert.equal(entry.status,201);
+ let calls=0;const transport:typeof fetch=async(input,init)=>{calls++;assert.equal(String(input),sub.endpoint);assert.equal(init?.method,'POST');return new Response(null,{status:201})};
+ const options={title:'Financial',origin:'https://financial.example'};
+ const now=new Date('2026-12-23T12:00:00Z');
+ assert.equal((await sendReminders(DB,now,options,transport)).sent,1);
+ assert.equal((await sendReminders(DB,now,options,transport)).sent,0);
+ assert.equal(calls,1);
+ assert.equal((await req('push/disable','POST',{endpoint:sub.endpoint})).status,200);
+ assert.equal((await sendReminders(DB,new Date('2026-12-24T12:00:00Z'),options,transport)).sent,0);
+});
