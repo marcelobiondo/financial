@@ -35,6 +35,7 @@ h1,h2{font-size:20px;font-weight:600;line-height:1.3}
 .section-heading .quick-actions{margin:0}
 .text-btn{background:none;border:0;color:var(--financial-accent);padding:8px;font-size:14px}
 .empty{padding:24px 0;line-height:1.6}
+.panel.empty{padding:24px 16px}
 ul{list-style:none;padding:0;margin:0}
 .entry{display:flex;gap:10px;align-items:center;border-top:1px solid var(--financial-shell-border);padding:12px 0}
 .entry:first-child{margin-top:12px}
@@ -46,7 +47,7 @@ ul{list-style:none;padding:0;margin:0}
 .entry-end strong{font-size:14px}
 .entry-actions{justify-content:flex-end}
 .entry-actions .icon-btn{width:32px;height:38px}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-evenly;background:var(--financial-shell-bg);border-top:1px solid var(--financial-shell-border);z-index:10;padding:6px 12px calc(6px + env(safe-area-inset-bottom));}
+.bottom-nav{display:flex;justify-content:space-evenly;background:var(--financial-shell-bg);border-top:1px solid var(--financial-shell-border);z-index:10;padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
 .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;color:var(--cds-text-secondary);background:none;border:0;border-radius:8px;font-size:12px}
 .bottom-nav button.active{color:var(--financial-accent);font-weight:600}
 .analytics h3{font-size:32px;margin:18px 0;font-weight:600}
@@ -69,6 +70,14 @@ ul{list-style:none;padding:0;margin:0}
 .home-intro{animation:appear 500ms ease-out both}
 @keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.home-intro{animation:none}}
+// Keep the mobile navigation in the viewport shell, not a fixed-position
+// overlay. iOS standalone PWAs can offset fixed bars from the screen edge.
+@media(max-width:799px){
+  #root{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  .topbar,.bottom-nav{flex:none}
+  main{flex:1;min-height:0;width:100%;margin:0 auto;padding:16px;overflow-y:auto;overscroll-behavior-y:contain}
+  .bottom-nav{position:relative}
+}
 @media(min-width:800px){.dashboard{grid-template-columns:1.5fr 1fr;align-items:stretch}.metrics{grid-template-columns:1fr;gap:10px}.metrics .cds--tile{min-height:0}.bottom-nav{position:sticky;bottom:0;max-width:600px;margin:auto;border:1px solid var(--financial-shell-border);border-radius:16px}.topbar{padding-inline:max(24px,calc((100vw - 1100px)/2))}main{padding:24px 16px 40px}.quick-actions{max-width:450px}.entry-actions .icon-btn{width:44px;height:44px}}
 .card-grid{display:grid;gap:12px}
 .card-panel{margin:0;min-width:0}
