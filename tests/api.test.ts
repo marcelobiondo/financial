@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {adapter} from './sqlite-adapter.ts';
 import {handleApi} from '../worker/api.ts';
+import {localDate} from '../src/model.ts';
 import worker from '../worker/index.ts';
 function setup(){
  const sql=new DatabaseSync(':memory:');for(const p of readdirSync('migrations').filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync('migrations/'+p,'utf8'));const env={DB:adapter(sql)};
@@ -54,4 +55,42 @@ test('cartão: fatura, parcelamento exato, saldo sem duplicação, isolamento e 
  assert.equal((await request('invoices/'+invoices[0].id+'/payment','POST',{paid:false})).status,200);
  assert.equal((await request('card-purchases/'+id,'DELETE')).status,200);
  assert.equal((await(await request('month?month=2027-04')).json()).entries.length,0);
+});
+
+test('central vazia abre sem executar um lote D1 sem instruções',async()=>{
+ const {request}=setup();
+ const response=await request('notifications','POST');
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),[]);
+ assert.deepEqual(await (await request('notifications')).json(),[]);
+});
+
+test('notificações marcam somente lembretes elegíveis do usuário e são idempotentes',async()=>{
+ const {request}=setup();
+ const due_date=localDate();
+ const payload={...expense,due_date,recurrence:'none',paid:false};
+ const first=await request('entries','POST',payload);
+ assert.equal(first.status,201);
+ const {id}=await first.json();
+ assert.equal((await request('entries','POST',{...payload,title:'Outra conta',paid:true})).status,201);
+ assert.equal((await request('entries','POST',{...payload,title:'Recebimento',kind:'income',category:'income-0'})).status,201);
+ assert.equal((await request('entries','POST',payload,'bob@example.test')).status,201);
+ const before=await (await request('notifications')).json();
+ assert.equal(before.length,1);
+ assert.equal(before[0].id,id);
+ assert.equal(before[0].read,0);
+ const marked=await request('notifications','POST');
+ assert.equal(marked.status,200);
+ assert.deepEqual(await marked.json(),[{...before[0],read:1}]);
+ assert.equal((await (await request('notifications')).json())[0].read,1);
+ const reopened=await request('notifications','POST');
+ assert.equal(reopened.status,200);
+ assert.equal((await reopened.json())[0].read,1);
+ const other=await (await request('notifications','GET',undefined,'bob@example.test')).json();
+ assert.equal(other.length,1);
+ assert.equal(other[0].read,0);
+ assert.equal((await request('entries/'+id+'/toggle','POST')).status,200);
+ const noPending=await request('notifications','POST');
+ assert.equal(noPending.status,200);
+ assert.deepEqual(await noPending.json(),[]);
 });

@@ -72,7 +72,12 @@ export async function handleApi(req:Request,env:Env,identity:Identity):Promise<R
   if(p==='/api/notifications'&&(m==='GET'||m==='POST')){
    const today=localDate(),month=today.slice(0,7);await materialize(month);
    const notices=(await st("WITH due AS (SELECT e.id,e.title,e.due_date FROM entries e WHERE e.owner=? AND e.kind='expense' AND e.deleted=0 AND e.paid_at IS NULL AND NOT EXISTS(SELECT 1 FROM card_installments ci WHERE ci.entry_id=e.id) UNION ALL SELECT i.id,'Fatura · '||c.name,i.due_date FROM invoices i JOIN cards c ON c.owner=i.owner AND c.id=i.card_id WHERE i.owner=? AND i.paid_at IS NULL AND EXISTS(SELECT 1 FROM card_installments ci WHERE ci.owner=i.owner AND ci.invoice_id=i.id)) SELECT d.id,d.title,d.due_date,CASE WHEN r.entry_id IS NULL THEN 0 ELSE 1 END AS read FROM due d LEFT JOIN notification_reads r ON r.owner=? AND r.entry_id=d.id AND r.due_date=d.due_date WHERE d.due_date<=date(?,'+3 days') ORDER BY d.due_date LIMIT 100",owner,owner,owner,today).all<{id:string;title:string;due_date:string;read:number}>()).results;
-   if(m==='POST')await db.batch(notices.map(n=>st('INSERT OR IGNORE INTO notification_reads VALUES(?,?,?)',owner,n.id,n.due_date)));
+   if(m==='POST'){
+    // D1 rejects empty batches. Only persist unread reminders that still exist.
+    const unread=notices.filter(n=>!n.read);
+    if(unread.length)await db.batch(unread.map(n=>st('INSERT OR IGNORE INTO notification_reads VALUES(?,?,?)',owner,n.id,n.due_date)));
+    return json(notices.map(n=>({...n,read:1})));
+   }
    return json(notices);
   }
   return reject(404,'Não encontrado.');

@@ -7,5 +7,5 @@ export function adapter(sql:DatabaseSync):Database{
   async all<T>(){return {results:sql.prepare(query).all(...values as never[]) as T[]}},
   async run(){return {meta:{changes:Number(sql.prepare(query).run(...values as never[]).changes)}}}
  });
- return {prepare,async batch(stmts){sql.exec('BEGIN');try{const result=[];for(const s of stmts)result.push(await s.run());sql.exec('COMMIT');return result}catch(e){sql.exec('ROLLBACK');throw e}}}
+ return {prepare,async batch(stmts){if(!stmts.length)throw new Error('No SQL statements detected.');sql.exec('BEGIN');try{const result=[];for(const s of stmts)result.push(await s.run());sql.exec('COMMIT');return result}catch(e){sql.exec('ROLLBACK');throw e}}}
 }
