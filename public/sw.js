@@ -1,5 +1,5 @@
 // No private financial data is cached. A fresh authenticated connection is required.
-const CACHE='financial-static-v2';
+const CACHE='financial-static-v3';
 // A missing hashed file can be served as HTML by the SPA fallback while a
 // new deployment propagates. Never cache that response as an app asset.
 function validAsset(response,path){
@@ -32,7 +32,7 @@ self.addEventListener('push',event=>{
  const title=typeof data.title==='string'?data.title:'Financial';
  const body=typeof data.body==='string'?data.body:'Você tem um novo lembrete.';
  let url='/';try{const u=new URL(data.url||'/',self.location.origin);if(u.origin===self.location.origin)url=u.pathname+u.search}catch{}
- event.waitUntil(self.registration.showNotification(title,{body,icon:'/icon-192.png',badge:'/icon-192.png',tag:typeof data.tag==='string'?data.tag:'notification',data:{url}}));
+ event.waitUntil(self.registration.showNotification(title,{body,icon:'/icon-192.png?v=2',badge:'/icon-192.png?v=2',tag:typeof data.tag==='string'?data.tag:'notification',data:{url}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();

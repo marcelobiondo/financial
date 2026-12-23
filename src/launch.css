@@ -2,13 +2,13 @@
 html {background:#161616;}
 html[data-theme=g10] {background:#f4f4f4;}
 .financial-launch {
-  --launch-bg:#161616;--launch-fg:#f4f4f4;--launch-accent:#9ce6a7;
+  --launch-bg:#161616;--launch-fg:#f4f4f4;--launch-accent:#ffd65b;
   position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
   background:var(--launch-bg);color:var(--launch-fg);
   font-family:'IBM Plex Sans',Arial,sans-serif;
   animation:financial-launch-safety 0s 5s forwards;
 }
-html[data-theme=g10] .financial-launch {--launch-bg:#f4f4f4;--launch-fg:#161616;--launch-accent:#217a42;}
+html[data-theme=g10] .financial-launch {--launch-bg:#f4f4f4;--launch-fg:#161616;--launch-accent:#765600;}
 .financial-launch.launch-leaving {animation:financial-launch-out 280ms ease-out both;pointer-events:none;}
 .launch-brand {
   display:flex;align-items:center;justify-content:center;gap:12px;

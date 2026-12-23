@@ -6,7 +6,7 @@ addons.setConfig({
     base: 'dark',
     brandTitle: 'Financial · Design System',
     brandUrl: '/',
-    colorPrimary: '#9ce6a7',
-    colorSecondary: '#9ce6a7',
+    colorPrimary: '#ffd65b',
+    colorSecondary: '#ffd65b',
   }),
 });
