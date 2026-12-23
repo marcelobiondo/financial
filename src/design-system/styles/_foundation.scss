@@ -1,0 +1,28 @@
+@use '@carbon/react/scss/themes' as carbon-themes;
+@use '@carbon/react/scss/theme' as carbon-theme;
+@use '@carbon/react';
+
+// Explicitly emit the theme tokens so custom shell surfaces cannot resolve
+// to transparent when GlobalTheme changes the active theme.
+:root, html[data-theme=g100] {
+  @include carbon-theme.theme(carbon-themes.$g100);
+  --financial-shell-bg: var(--cds-background, #161616);
+  --financial-shell-surface: var(--cds-layer-01, #262626);
+  --financial-shell-border: var(--cds-border-subtle-00, #393939);
+}
+html[data-theme=g10] {
+  @include carbon-theme.theme(carbon-themes.$g10);
+  --financial-shell-bg: var(--cds-background, #f4f4f4);
+  --financial-shell-surface: var(--cds-layer-01, #ffffff);
+  --financial-shell-border: var(--cds-border-subtle-00, #e0e0e0);
+}
+
+
+* { box-sizing: border-box; }
+html { min-height:100%; background:#161616; color-scheme: dark; }
+html[data-theme=g10] { background:#f4f4f4; color-scheme:light; }
+body { margin:0; font-family:'IBM Plex Sans',Arial,sans-serif; }
+button, input, select { font:inherit; }
+button { cursor:pointer; }
+button:disabled { cursor:not-allowed; }
+:focus-visible { outline:2px solid var(--cds-focus,#78a9ff);outline-offset:2px; }

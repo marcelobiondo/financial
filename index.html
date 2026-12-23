@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#161616" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="Seu mês financeiro, sem complicação." />
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <title>Financial</title>
+    <script>window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.financialInstall=e});window.addEventListener("appinstalled",()=>{delete window.financialInstall});</script>
+    <link rel="stylesheet" href="/src/launch.css" />
+    <script>try{const t=localStorage.getItem('financial-theme')==='g10'?'g10':'g100';document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='g10'?'#f4f4f4':'#161616'}catch{}</script>
+  </head>
+  <body>
+    <div id="financial-launch" class="financial-launch" aria-hidden="true">
+      <div class="launch-brand">
+        <img class="launch-symbol" src="/icon-192.png" width="58" height="58" alt="" />
+        <span class="launch-word">financial<span class="launch-period">.</span></span>
+      </div>
+    </div>
+    <script>document.getElementById('financial-launch').dataset.started=String(performance.now())</script>
+    <div id="root"></div>
+    <noscript><style>#financial-launch{display:none}</style>Ative o JavaScript para usar o Financial.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

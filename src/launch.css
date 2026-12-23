@@ -1,0 +1,27 @@
+/* Early startup styles; the React bundle is not needed for the brand reveal. */
+html {background:#161616;}
+html[data-theme=g10] {background:#f4f4f4;}
+.financial-launch {
+  --launch-bg:#161616;--launch-fg:#f4f4f4;--launch-accent:#9ce6a7;
+  position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+  background:var(--launch-bg);color:var(--launch-fg);
+  font-family:'IBM Plex Sans',Arial,sans-serif;
+  animation:financial-launch-safety 0s 5s forwards;
+}
+html[data-theme=g10] .financial-launch {--launch-bg:#f4f4f4;--launch-fg:#161616;--launch-accent:#217a42;}
+.financial-launch.launch-leaving {animation:financial-launch-out 280ms ease-out both;pointer-events:none;}
+.launch-brand {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  font-size:clamp(30px,9vw,46px);font-weight:700;letter-spacing:-.055em;line-height:1.05;
+}
+.launch-symbol {display:block;width:58px;height:58px;border-radius:14px;animation:financial-launch-symbol 600ms 80ms cubic-bezier(.2,.8,.2,1) backwards;}
+.launch-word {animation:financial-launch-word 520ms 550ms cubic-bezier(.2,.8,.2,1) backwards;}
+.launch-period {color:var(--launch-accent);}
+@keyframes financial-launch-symbol {from{opacity:0;transform:scale(.65) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes financial-launch-word {from{opacity:0;transform:translateX(-7px)}to{opacity:1;transform:none}}
+@keyframes financial-launch-out {from{opacity:1}to{opacity:0;visibility:hidden}}
+@keyframes financial-launch-safety {to{visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){
+ .financial-launch.launch-leaving{animation:none;visibility:hidden}
+ .launch-brand *{animation:none!important}
+}

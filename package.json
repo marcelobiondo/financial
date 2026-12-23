@@ -1,0 +1,42 @@
+{
+  "name": "financial",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:app",
+    "dev": "vite --host 127.0.0.1",
+    "preview": "wrangler dev --local",
+    "deploy": "wrangler deploy --keep-vars",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build:app": "vite build",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0",
+    "@carbon/react": "1.123.0",
+    "jose": "^6.1.0",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
+  },
+  "devDependencies": {
+    "@storybook/addon-docs": "10.6.11",
+    "@storybook/react-vite": "10.6.11",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/web-push": "3.6.4",
+    "sass": "^1.93.0",
+    "storybook": "10.6.11",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0",
+    "web-push": "3.6.7",
+    "wrangler": "^4.125.0"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

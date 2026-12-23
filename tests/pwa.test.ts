@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+test('manifest standalone, identidade estável e PNGs com dimensões corretas',()=>{const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'));assert.equal(manifest.id,'/');assert.equal(manifest.start_url,'/');assert.equal(manifest.scope,'/');assert.equal(manifest.display,'standalone');assert.equal(manifest.prefer_related_applications,false);
+ for(const icon of manifest.icons){const file=readFileSync('public'+icon.src);assert.equal(file.subarray(1,4).toString(),'PNG');const size=Number(icon.sizes.split('x')[0]);assert.equal(file.readUInt32BE(16),size);assert.equal(file.readUInt32BE(20),size)}assert.ok(manifest.icons.some((i:{purpose:string})=>i.purpose==='maskable'));assert.match(readFileSync('index.html','utf8'),/manifest\.webmanifest/);assert.match(readFileSync('src/main.tsx','utf8'),/serviceWorker\.register\('\/sw\.js'/);assert.match(readFileSync('public/sw.js','utf8'),/pathname\.startsWith\('\/api\/'\)/)});
